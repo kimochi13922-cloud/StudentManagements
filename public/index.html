@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home | StudentManage</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <i class="fas fa-graduation-cap navbar-logo-icon"></i>
+            <span class="navbar-title">StudentManage</span>
+        </div>
+        <button class="navbar-toggle" id="navbarToggle" aria-label="Toggle navigation">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="navbar-menu" id="navbarMenu">
+            <li class="navbar-item"><a href="index.html" class="navbar-link"><i
+                        class="fas fa-home"></i><span>Home</span></a></li>
+            <li class="navbar-item"><a href="view.html" class="navbar-link"><i
+                        class="fas fa-users"></i><span>Students</span></a></li>
+            <li class="navbar-item"><a href="add.html" class="navbar-link"><i class="fas fa-user-plus"></i><span>Add
+                        Student</span></a></li>
+            <li class="navbar-item"><a href="#" class="navbar-link"><i
+                        class="fas fa-file-csv"></i><span>Export CSV</span></a></li>
+        </ul>
+        <div class="navbar-actions">
+            <button class="btn-notification" aria-label="Notifications">
+                <i class="fas fa-bell"></i>
+                <span class="notification-badge">3</span>
+            </button>
+            <div class="navbar-avatar">
+                <i class="fas fa-user-circle"></i>
+                <span>Admin</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Content -->
+    <div class="page-content">
+        <div class="container">
+            <h1>Student Management System</h1>
+            <p>Welcome to the Student Management System</p>
+            <p>Manage your students and track their progress.</p>
+            <p>To get started, click on the links in the navigation bar.</p>
+            <div class="button-group">
+                <a href="view.html" class="btn">View Students</a>
+                <a href="add.html" class="btn">Add Student</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const toggle = document.getElementById('navbarToggle');
+        const menu = document.getElementById('navbarMenu');
+        toggle.addEventListener('click', () => {
+            menu.classList.toggle('open');
+            toggle.classList.toggle('active');
+        });
+        // Auto-highlight active link
+        const links = document.querySelectorAll('.navbar-link');
+        links.forEach(link => {
+            if (link.href === window.location.href) {
+                links.forEach(l => l.classList.remove('active'));
+                link.classList.add('active');
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Students | StudentManage</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <i class="fas fa-graduation-cap navbar-logo-icon"></i>
+            <span class="navbar-title">StudentManage</span>
+        </div>
+        <button class="navbar-toggle" id="navbarToggle" aria-label="Toggle navigation">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="navbar-menu" id="navbarMenu">
+            <li class="navbar-item"><a href="index.html" class="navbar-link"><i class="fas fa-home"></i><span>Home</span></a></li>
+            <li class="navbar-item"><a href="view.html" class="navbar-link"><i class="fas fa-users"></i><span>Students</span></a></li>
+            <li class="navbar-item"><a href="add.html" class="navbar-link"><i class="fas fa-user-plus"></i><span>Add Student</span></a></li>
+            <li class="navbar-item"><a href="#" class="navbar-link" id="navExportCSV" onclick="exportCSV();return false;"><i class="fas fa-file-csv"></i><span>Export CSV</span></a></li>
+        </ul>
+        <div class="navbar-actions">
+            <button class="btn-notification" aria-label="Notifications">
+                <i class="fas fa-bell"></i>
+                <span class="notification-badge">3</span>
+            </button>
+            <div class="navbar-avatar">
+                <i class="fas fa-user-circle"></i>
+                <span>Admin</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ── Edit Modal ─────────────────────────────────────── -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-header-left">
+                    <span class="modal-icon"><i class="fas fa-pen"></i></span>
+                    <div>
+                        <h2 class="modal-title" id="modalTitle">Edit Student</h2>
+                        <p class="modal-sub" id="modalSub">Local record — changes saved to browser</p>
+                    </div>
+                </div>
+                <button class="modal-close" id="modalClose" aria-label="Close"><i class="fas fa-xmark"></i></button>
+            </div>
+            <form id="editForm">
+                <div class="modal-body" id="modalBody"></div>
+                <div class="modal-footer" id="modalFooter">
+                    <button type="button" class="btn-modal-cancel" id="modalCancel">Cancel</button>
+                    <button type="submit" class="btn-modal-save" id="btnModalSave">
+                        <i class="fas fa-floppy-disk"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Page Content -->
+    <div class="page-content view-page">
+
+        <!-- Header row -->
+        <div class="view-header">
+            <div>
+                <h1 class="view-title"><i class="fas fa-users"></i> Student List</h1>
+                <p class="view-subtitle" id="syncLabel">Loading from local storage...</p>
+            </div>
+            <div class="view-header-actions">
+                <button class="btn-sync" id="btnSync" title="Sync latest data from Google Sheet">
+                    <i class="fas fa-cloud-arrow-down"></i> Sync from Sheet
+                </button>
+                <a href="add.html" class="btn-add-student">
+                    <i class="fas fa-user-plus"></i> Add Student
+                </a>
+            </div>
+        </div>
+
+        <!-- Status message -->
+        <div class="table-status" id="tableStatus" style="display:none;"></div>
+
+        <!-- Search bar -->
+        <div class="search-bar-wrap" id="searchBarWrap" style="display:none;">
+            <div class="search-bar">
+                <i class="fas fa-magnifying-glass search-icon"></i>
+                <input type="text" id="searchInput" class="search-input"
+                       placeholder="Search by name, class, ID…" autocomplete="off">
+                <button class="search-clear" id="searchClear" title="Clear" style="display:none;">
+                    <i class="fas fa-xmark"></i>
+                </button>
+            </div>
+            <span class="search-count" id="searchCount"></span>
+        </div>
+
+        <!-- Empty state: no local data yet -->
+        <div class="empty-state" id="emptyState" style="display:none;">
+            <div class="empty-state-icon"><i class="fas fa-database"></i></div>
+            <h2 class="empty-state-title">No local data yet</h2>
+            <p class="empty-state-text">Pull data from your Google Sheet once to cache it here, or add students manually.</p>
+            <div class="empty-state-actions">
+                <button class="btn-sync" id="btnSyncEmpty">
+                    <i class="fas fa-cloud-arrow-down"></i> Sync from Sheet
+                </button>
+                <a href="add.html" class="btn-add-student">
+                    <i class="fas fa-user-plus"></i> Add Student
+                </a>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-wrapper" id="tableWrapper" style="display:none;">
+            <table class="student-table" id="studentTable">
+                <thead><tr id="tableHead"></tr></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <script>
+        // ── Navbar ──────────────────────────────────────────────
+        const toggle = document.getElementById('navbarToggle');
+        const menu   = document.getElementById('navbarMenu');
+        toggle.addEventListener('click', () => {
+            menu.classList.toggle('open');
+            toggle.classList.toggle('active');
+        });
+        document.querySelectorAll('.navbar-link').forEach(link => {
+            if (link.href === window.location.href) {
+                document.querySelectorAll('.navbar-link').forEach(l => l.classList.remove('active'));
+                link.classList.add('active');
+            }
+        });
+
+        // ── Config ──────────────────────────────────────────────
+        const PUBLISHED_ID = '2PACX-1vR3kPjJuV97dY_hbSVzFX0z35nT380o0YTMWqJrZCWHjkvmajzBi0Ujw8t2ylw4WGA5IiKCuhX-zcU6';
+        const CSV_URL      = `https://docs.google.com/spreadsheets/d/e/${PUBLISHED_ID}/pub?output=csv`;
+        const CACHE_KEY    = 'sheetCache';
+
+        // ── DOM refs ────────────────────────────────────────────
+        const tableStatus   = document.getElementById('tableStatus');
+        const tableWrapper  = document.getElementById('tableWrapper');
+        const tableHead     = document.getElementById('tableHead');
+        const tableBody     = document.getElementById('tableBody');
+        const emptyState    = document.getElementById('emptyState');
+        const syncLabel     = document.getElementById('syncLabel');
+        const editModal     = document.getElementById('editModal');
+        const searchInput   = document.getElementById('searchInput');
+        const searchClear   = document.getElementById('searchClear');
+        const searchCount   = document.getElementById('searchCount');
+        const searchBarWrap = document.getElementById('searchBarWrap');
+
+        let currentHeaders = [];
+
+        // ── On page load: read from localStorage ────────────────
+        renderFromLocal();
+
+        // Sync buttons
+        document.getElementById('btnSync').addEventListener('click',      () => syncFromSheet());
+        document.getElementById('btnSyncEmpty').addEventListener('click', () => syncFromSheet());
+
+        // ── Render from localStorage ────────────────────────────
+        function renderFromLocal() {
+            const cache         = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+            const localStudents = JSON.parse(localStorage.getItem('localStudents') || '[]');
+
+            if (!cache && localStudents.length === 0) {
+                // Nothing at all — show empty state
+                emptyState.style.display    = 'block';
+                tableWrapper.style.display  = 'none';
+                tableStatus.style.display   = 'none';
+                syncLabel.textContent       = 'No data cached yet';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+
+            // Determine headers (prefer cache headers, fall back to local)
+            let headers = cache ? cache.headers : [];
+            if (!headers.length && localStudents.length && localStudents[0]._headers) {
+                headers = localStudents[0]._headers;
+            }
+            currentHeaders = headers;
+
+            // Sheet rows from cache
+            const sheetRows = cache ? cache.rows.map(r => ({ values: r, isLocal: false })) : [];
+
+            // Local rows
+            const localRows = localStudents.map(s => ({
+                values:  headers.map(h => s[h] ?? ''),
+                isLocal: true,
+                localId: s._localId,
+                raw:     s
+            }));
+
+            const allRows = [...sheetRows, ...localRows];
+
+            // Update sync label
+            if (cache) {
+                const ago = timeAgo(cache.fetchedAt);
+                syncLabel.textContent = `Last synced from sheet: ${ago}`;
+            } else {
+                syncLabel.textContent = 'Showing locally added students only';
+            }
+
+            renderTable(headers, allRows);
+
+            const sc = sheetRows.length, lc = localRows.length;
+            showStatus('success',
+                `<i class="fas fa-circle-check"></i> ` +
+                (sc ? `<strong>${sc}</strong> from sheet` : 'No sheet data') +
+                (lc ? ` + <strong>${lc}</strong> added locally` : '') +
+                ` &nbsp;·&nbsp; Total: <strong>${allRows.length}</strong>`
+            );
+        }
+
+        // ── Sync from Google Sheet (one-time / manual) ──────────
+        async function syncFromSheet() {
+            const btn = document.getElementById('btnSync');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Syncing...';
+            showStatus('loading', '<i class="fas fa-spinner fa-spin"></i> Fetching data from Google Sheets...');
+            tableWrapper.style.display = 'none';
+            emptyState.style.display   = 'none';
+
+            try {
+                const res  = await fetch(CSV_URL);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const text = await res.text();
+
+                const allRows = parseCSV(text);
+                if (allRows.length < 1) throw new Error('Sheet appears empty.');
+
+                const headers = allRows[0];
+                const rows    = allRows.slice(1);
+
+                // Cache to localStorage
+                localStorage.setItem(CACHE_KEY, JSON.stringify({
+                    headers,
+                    rows,
+                    fetchedAt: Date.now()
+                }));
+
+                renderFromLocal();
+            } catch (err) {
+                showStatus('error', `<i class="fas fa-triangle-exclamation"></i> Sync failed: ${err.message}. Make sure the sheet is published to web.`);
+                tableWrapper.style.display = 'none';
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-cloud-arrow-down"></i> Sync from Sheet';
+            }
+        }
+
+        // ── Render table ────────────────────────────────────────
+        // ── Search / Filter ─────────────────────────────────────
+        searchInput.addEventListener('input', () => {
+            filterTable(searchInput.value);
+            searchClear.style.display = searchInput.value ? 'flex' : 'none';
+        });
+
+        searchClear.addEventListener('click', () => {
+            searchInput.value = '';
+            searchClear.style.display = 'none';
+            filterTable('');
+            searchInput.focus();
+        });
+
+        function filterTable(query) {
+            const q    = query.trim().toLowerCase();
+            const rows = tableBody.querySelectorAll('tr');
+            let visible = 0;
+
+            rows.forEach(tr => {
+                const text = tr.textContent.toLowerCase();
+                const show = !q || text.includes(q);
+                tr.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+
+            if (q) {
+                searchCount.textContent = `${visible} result${visible !== 1 ? 's' : ''} found`;
+                searchCount.style.color = visible === 0 ? 'var(--red-400)' : '';
+            } else {
+                searchCount.textContent = '';
+            }
+        }
+
+        function renderTable(headers, rows) {
+            // Header
+            tableHead.innerHTML = '';
+            headers.forEach(h => {
+                const th = document.createElement('th');
+                th.textContent = h;
+                tableHead.appendChild(th);
+            });
+            const thAct = document.createElement('th');
+            thAct.textContent = 'Actions';
+            tableHead.appendChild(thAct);
+
+            // Body
+            tableBody.innerHTML = '';
+            if (rows.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="${headers.length + 1}" style="text-align:center;color:var(--text-secondary);padding:2rem;">No students found.</td></tr>`;
+            } else {
+                rows.forEach(row => {
+                    const tr = document.createElement('tr');
+                    if (row.isLocal) tr.classList.add('row-local');
+
+                    headers.forEach((_, ci) => {
+                        const td = document.createElement('td');
+                        td.textContent = row.values[ci] ?? '';
+                        tr.appendChild(td);
+                    });
+
+                    const tdAct = document.createElement('td');
+                    tdAct.className = 'action-cell';
+
+                    if (row.isLocal) {
+                        const badge  = document.createElement('span');
+                        badge.className = 'badge-local';
+                        badge.innerHTML = '<i class="fas fa-database"></i> Local';
+
+                        const btnEdit = document.createElement('button');
+                        btnEdit.className = 'btn-edit';
+                        btnEdit.innerHTML = '<i class="fas fa-pen"></i> Edit';
+                        btnEdit.addEventListener('click', () => openEditModal(row, true));
+
+                        const btnDel = document.createElement('button');
+                        btnDel.className = 'btn-delete';
+                        btnDel.innerHTML = '<i class="fas fa-trash"></i>';
+                        btnDel.title = 'Remove';
+                        btnDel.addEventListener('click', () => deleteLocal(row.localId));
+
+                        tdAct.append(badge, btnEdit, btnDel);
+                    } else {
+                        const badge  = document.createElement('span');
+                        badge.className = 'badge-sheet';
+                        badge.innerHTML = '<i class="fas fa-table"></i> Sheet';
+
+                        const btnView = document.createElement('button');
+                        btnView.className = 'btn-edit btn-edit-readonly';
+                        btnView.innerHTML = '<i class="fas fa-eye"></i> View';
+                        btnView.addEventListener('click', () => openEditModal(row, false));
+
+                        tdAct.append(badge, btnView);
+                    }
+
+                    tr.appendChild(tdAct);
+                    tableBody.appendChild(tr);
+                });
+            }
+
+            tableWrapper.style.display  = 'block';
+            searchBarWrap.style.display  = 'block';
+            // Reset search on re-render
+            searchInput.value = '';
+            searchClear.style.display = 'none';
+            searchCount.textContent = '';
+        }
+
+        // ── Edit Modal ──────────────────────────────────────────
+        function openEditModal(row, editable) {
+            document.getElementById('modalTitle').textContent = editable ? 'Edit Student' : 'View Student';
+            document.getElementById('modalSub').textContent   = editable
+                ? 'Local record — changes saved to browser'
+                : 'Sheet record — read-only';
+
+            const modalBody    = document.getElementById('modalBody');
+            const btnModalSave = document.getElementById('btnModalSave');
+            modalBody.innerHTML = '';
+
+            currentHeaders.forEach((header, i) => {
+                const g  = document.createElement('div');
+                g.className = 'modal-form-group';
+                const id = 'modal_' + header.replace(/\s+/g, '_').toLowerCase();
+                g.innerHTML = `
+                    <label for="${id}">${header}</label>
+                    <input type="text" id="${id}" name="${header}"
+                           value="${(row.values[i] ?? '').replace(/"/g, '&quot;')}"
+                           ${editable ? '' : 'readonly'} />`;
+                modalBody.appendChild(g);
+            });
+
+            btnModalSave.style.display = editable ? 'inline-flex' : 'none';
+            const form = document.getElementById('editForm');
+            form.dataset.localId  = editable ? row.localId : '';
+            form.dataset.editable = editable ? '1' : '0';
+
+            editModal.classList.add('open');
+        }
+
+        document.getElementById('modalClose').addEventListener('click',  () => editModal.classList.remove('open'));
+        document.getElementById('modalCancel').addEventListener('click', () => editModal.classList.remove('open'));
+        editModal.addEventListener('click', e => { if (e.target === editModal) editModal.classList.remove('open'); });
+
+        document.getElementById('editForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const localId = parseFloat(e.target.dataset.localId);
+            if (!localId) return;
+
+            const stored = JSON.parse(localStorage.getItem('localStudents') || '[]');
+            const idx    = stored.findIndex(s => s._localId === localId);
+            if (idx !== -1) {
+                e.target.querySelectorAll('input').forEach(inp => { stored[idx][inp.name] = inp.value.trim(); });
+                localStorage.setItem('localStudents', JSON.stringify(stored));
+            }
+
+            editModal.classList.remove('open');
+            renderFromLocal();
+        });
+
+        // ── Delete local ────────────────────────────────────────
+        function deleteLocal(localId) {
+            const stored  = JSON.parse(localStorage.getItem('localStudents') || '[]');
+            localStorage.setItem('localStudents', JSON.stringify(stored.filter(s => s._localId !== localId)));
+            renderFromLocal();
+        }
+
+        // ── Export CSV ──────────────────────────────────────────
+        function exportCSV() {
+            if (!currentHeaders.length) {
+                alert('No data to export yet.');
+                return;
+            }
+            const sheetR = Array.from(tableBody.querySelectorAll('tr:not(.row-local)')).map(tr =>
+                Array.from(tr.querySelectorAll('td:not(:last-child)')).map(td => td.textContent)
+            );
+            const localR = Array.from(tableBody.querySelectorAll('tr.row-local')).map(tr =>
+                Array.from(tr.querySelectorAll('td:not(:last-child)')).map(td => td.textContent)
+            );
+            const esc   = v => `"${String(v).replace(/"/g, '""')}"`;
+            const lines = [
+                currentHeaders.map(esc).join(','),
+                ...[...sheetR, ...localR].map(r => r.map(esc).join(','))
+            ];
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url  = URL.createObjectURL(blob);
+            const a    = document.createElement('a');
+            a.href     = url;
+            a.download = `students_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ── Helpers ─────────────────────────────────────────────
+        function parseCSV(text) {
+            return text.trim().split('\n').map(line => {
+                const cells = [];
+                let cur = '', inQ = false;
+                for (const ch of line) {
+                    if (ch === '"')            { inQ = !inQ; }
+                    else if (ch === ',' && !inQ) { cells.push(cur.trim()); cur = ''; }
+                    else                         { cur += ch; }
+                }
+                cells.push(cur.trim());
+                return cells;
+            });
+        }
+
+        function timeAgo(ts) {
+            const s = Math.floor((Date.now() - ts) / 1000);
+            if (s < 60)   return 'just now';
+            if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+            if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+            return new Date(ts).toLocaleDateString();
+        }
+
+        function showStatus(type, html) {
+            tableStatus.innerHTML     = html;
+            tableStatus.className     = 'table-status ' + type;
+            tableStatus.style.display = 'block';
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add Student | StudentManage</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <i class="fas fa-graduation-cap navbar-logo-icon"></i>
+      <span class="navbar-title">StudentManage</span>
+    </div>
+    <button class="navbar-toggle" id="navbarToggle" aria-label="Toggle navigation">
+      <span></span><span></span><span></span>
+    </button>
+    <ul class="navbar-menu" id="navbarMenu">
+      <li class="navbar-item"><a href="index.html" class="navbar-link"><i class="fas fa-home"></i><span>Home</span></a></li>
+      <li class="navbar-item"><a href="view.html" class="navbar-link"><i class="fas fa-users"></i><span>Students</span></a></li>
+      <li class="navbar-item"><a href="add.html" class="navbar-link"><i class="fas fa-user-plus"></i><span>Add Student</span></a></li>
+      <li class="navbar-item"><a href="view.html#export" class="navbar-link"><i class="fas fa-file-csv"></i><span>Export CSV</span></a></li>
+    </ul>
+    <div class="navbar-actions">
+      <button class="btn-notification" aria-label="Notifications">
+        <i class="fas fa-bell"></i>
+        <span class="notification-badge">3</span>
+      </button>
+      <div class="navbar-avatar">
+        <i class="fas fa-user-circle"></i>
+        <span>Admin</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Page Content -->
+  <div class="page-content add-page">
+    <div class="add-card add-card-wide">
+
+      <!-- Card Header -->
+      <div class="add-card-header">
+        <div>
+          <h1 class="add-card-title"><i class="fas fa-user-plus"></i> Add / Import Students</h1>
+          <p class="add-card-subtitle">Add one student or bulk-import from a Sheet link or CSV file</p>
+        </div>
+        <a href="view.html" class="btn-back">
+          <i class="fas fa-arrow-left"></i> Back to List
+        </a>
+      </div>
+
+      <!-- Tabs -->
+      <div class="import-tabs">
+        <button class="import-tab active" data-tab="single" id="tabBtnSingle">
+          <i class="fas fa-user-plus"></i> Add Student
+        </button>
+        <button class="import-tab" data-tab="sheet" id="tabBtnSheet">
+          <i class="fas fa-link"></i> Import from Sheet
+        </button>
+        <button class="import-tab" data-tab="csv" id="tabBtnCsv">
+          <i class="fas fa-file-csv"></i> Import CSV File
+        </button>
+      </div>
+
+      <!-- Global status -->
+      <div class="form-status" id="formStatus" style="display:none;"></div>
+
+      <!-- ══ TAB 1: Add Single Student ══════════════════════════ -->
+      <div class="tab-content" id="tab-single">
+        <form id="addForm">
+          <div class="form-grid" id="formFields">
+            <div class="form-loading" id="formLoading">
+              <i class="fas fa-spinner fa-spin"></i> Loading fields from Google Sheet...
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-form-cancel" id="btnClearForm">
+              <i class="fas fa-rotate-left"></i> Clear
+            </button>
+            <button type="submit" class="btn-form-submit" id="btnSubmit" disabled>
+              <i class="fas fa-plus"></i> Add Student
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ══ TAB 2: Import from Google Sheet Link ════════════════ -->
+      <div class="tab-content" id="tab-sheet" style="display:none;">
+        <div class="import-section">
+          <p class="import-hint">
+            <i class="fas fa-circle-info"></i>
+            Paste a <strong>published</strong> Google Sheet URL &nbsp;(File → Share → Publish to web)
+          </p>
+          <div class="import-url-row">
+            <input type="text" id="sheetImportUrl" class="import-url-input"
+              placeholder="https://docs.google.com/spreadsheets/d/e/.../pubhtml" autocomplete="off" />
+            <button class="btn-import-fetch" id="btnFetchSheet">
+              <i class="fas fa-cloud-download-alt"></i> Fetch
+            </button>
+          </div>
+          <div id="sheetImportStatus" style="display:none;" class="form-status"></div>
+          <div id="sheetPreviewWrap" style="display:none;">
+            <div class="preview-meta" id="sheetPreviewMeta"></div>
+            <div class="preview-scroll">
+              <table class="preview-table" id="sheetPreviewTable"></table>
+            </div>
+            <div class="import-confirm-bar">
+              <span id="sheetImportCount"></span>
+              <button class="btn-form-submit" id="btnConfirmSheetImport">
+                <i class="fas fa-file-import"></i> Import All Rows
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ TAB 3: Import from CSV File ════════════════════════ -->
+      <div class="tab-content" id="tab-csv" style="display:none;">
+        <div class="import-section">
+          <p class="import-hint">
+            <i class="fas fa-circle-info"></i>
+            The <strong>first row</strong> of your CSV must be column headers. All rows will be saved locally.
+          </p>
+          <div class="csv-drop-zone" id="csvDropZone">
+            <i class="fas fa-cloud-upload-alt csv-drop-icon"></i>
+            <p class="csv-drop-text">Drag &amp; drop a <strong>.csv</strong> file here</p>
+            <p class="csv-drop-sub">or</p>
+            <button type="button" class="btn-browse" id="btnBrowse">
+              <i class="fas fa-folder-open"></i> Browse File
+            </button>
+            <input type="file" id="csvFileInput" accept=".csv,.txt" style="display:none;">
+          </div>
+          <div id="csvImportStatus" style="display:none;" class="form-status"></div>
+          <div id="csvPreviewWrap" style="display:none;">
+            <div class="preview-meta" id="csvPreviewMeta"></div>
+            <div class="preview-scroll">
+              <table class="preview-table" id="csvPreviewTable"></table>
+            </div>
+            <div class="import-confirm-bar">
+              <span id="csvImportCount"></span>
+              <button class="btn-form-cancel" id="btnClearCsv">
+                <i class="fas fa-xmark"></i> Clear
+              </button>
+              <button class="btn-form-submit" id="btnConfirmCsvImport">
+                <i class="fas fa-file-import"></i> Import All Rows
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // ── Navbar ──────────────────────────────────────────────
+    const toggle = document.getElementById('navbarToggle');
+    const menu   = document.getElementById('navbarMenu');
+    toggle.addEventListener('click', () => {
+      menu.classList.toggle('open');
+      toggle.classList.toggle('active');
+    });
+    document.querySelectorAll('.navbar-link').forEach(link => {
+      if (link.href === window.location.href) {
+        document.querySelectorAll('.navbar-link').forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+      }
+    });
+
+    // ── Config ──────────────────────────────────────────────
+    const PUBLISHED_ID = '2PACX-1vR3kPjJuV97dY_hbSVzFX0z35nT380o0YTMWqJrZCWHjkvmajzBi0Ujw8t2ylw4WGA5IiKCuhX-zcU6';
+    const CSV_URL = `https://docs.google.com/spreadsheets/d/e/${PUBLISHED_ID}/pub?output=csv`;
+
+    const formStatus  = document.getElementById('formStatus');
+    const formFields  = document.getElementById('formFields');
+    const formLoading = document.getElementById('formLoading');
+    const btnSubmit   = document.getElementById('btnSubmit');
+    let   sheetHeaders = [];
+
+    // ── CSV parser ──────────────────────────────────────────
+    function parseCSV(text) {
+      return text.trim().split('\n').map(line => {
+        const cells = [];
+        let cur = '', inQ = false;
+        for (const ch of line) {
+          if (ch === '"')            { inQ = !inQ; }
+          else if (ch === ',' && !inQ) { cells.push(cur.trim()); cur = ''; }
+          else                         { cur += ch; }
+        }
+        cells.push(cur.trim());
+        return cells;
+      });
+    }
+
+    // ── Tab switching ───────────────────────────────────────
+    document.querySelectorAll('.import-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.import-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).style.display = 'block';
+        formStatus.style.display = 'none';
+      });
+    });
+
+    // ═══════════════════════════════════════════════════════
+    // TAB 1 — Add Single Student
+    // ═══════════════════════════════════════════════════════
+    fetch(CSV_URL)
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(text => {
+        sheetHeaders = parseCSV(text)[0];
+        formLoading.remove();
+        buildForm(sheetHeaders);
+        btnSubmit.disabled = false;
+      })
+      .catch(err => {
+        formLoading.innerHTML = `<i class="fas fa-triangle-exclamation" style="color:var(--red-400)"></i> Could not load sheet columns: ${err.message}`;
+      });
+
+    function buildForm(headers) {
+      formFields.innerHTML = '';
+      headers.forEach(header => {
+        const g  = document.createElement('div');
+        g.className = 'form-group';
+        const id = 'f_' + header.replace(/\W+/g, '_').toLowerCase();
+        g.innerHTML = `<label for="${id}">${header}</label>
+                       <input type="text" id="${id}" name="${header}" placeholder="Enter ${header}..." autocomplete="off">`;
+        formFields.appendChild(g);
+      });
+    }
+
+    // Clear form
+    document.getElementById('btnClearForm').addEventListener('click', () => {
+      document.getElementById('addForm').reset();
+      formStatus.style.display = 'none';
+    });
+
+    // Submit → save + reset form (no redirect)
+    document.getElementById('addForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const inputs = e.target.querySelectorAll('input');
+      const row = {};
+      let hasValue = false;
+      inputs.forEach(inp => {
+        row[inp.name] = inp.value.trim();
+        if (inp.value.trim()) hasValue = true;
+      });
+
+      if (!hasValue) {
+        showStatus('error', '<i class="fas fa-triangle-exclamation"></i> Please fill in at least one field.');
+        return;
+      }
+
+      saveLocalRow(row, sheetHeaders);
+
+      e.target.reset();
+      showStatus('success', '<i class="fas fa-circle-check"></i> Student added successfully! Form cleared for next entry.');
+    });
+
+    // ═══════════════════════════════════════════════════════
+    // TAB 2 — Import from Google Sheet Link
+    // ═══════════════════════════════════════════════════════
+    let sheetImportRows    = [];
+    let sheetImportHeaders = [];
+
+    document.getElementById('btnFetchSheet').addEventListener('click', fetchFromSheetLink);
+
+    function extractPublishedId(url) {
+      // Format: /d/e/PUBLISHED_ID/pubhtml or /d/e/PUBLISHED_ID/pub
+      const m1 = url.match(/spreadsheets\/d\/e\/([^/]+)/);
+      if (m1) return { type: 'published', id: m1[1] };
+      return null;
+    }
+
+    async function fetchFromSheetLink() {
+      const url    = document.getElementById('sheetImportUrl').value.trim();
+      const status = document.getElementById('sheetImportStatus');
+      const wrap   = document.getElementById('sheetPreviewWrap');
+
+      if (!url) { showSheetStatus('error', 'Please paste a Google Sheet URL.'); return; }
+
+      const parsed = extractPublishedId(url);
+      if (!parsed) {
+        showSheetStatus('error', '<i class="fas fa-triangle-exclamation"></i> Invalid URL. Only published <code>/d/e/...</code> URLs are supported. Use File → Share → Publish to web.');
+        return;
+      }
+
+      showSheetStatus('loading', '<i class="fas fa-spinner fa-spin"></i> Fetching data...');
+      wrap.style.display = 'none';
+
+      try {
+        const csvUrl = `https://docs.google.com/spreadsheets/d/e/${parsed.id}/pub?output=csv`;
+        const res = await fetch(csvUrl);
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' — make sure the sheet is published to web');
+        const text    = await res.text();
+        const allRows = parseCSV(text);
+        if (allRows.length < 2) throw new Error('Sheet appears empty or has no data rows.');
+
+        sheetImportHeaders = allRows[0];
+        sheetImportRows    = allRows.slice(1);
+
+        buildPreviewTable('sheetPreviewTable', sheetImportHeaders, sheetImportRows);
+        document.getElementById('sheetImportCount').textContent =
+          `${sheetImportRows.length} row${sheetImportRows.length !== 1 ? 's' : ''} ready to import`;
+        document.getElementById('sheetPreviewMeta').textContent =
+          `Showing up to 5 of ${sheetImportRows.length} rows — ${sheetImportHeaders.length} columns`;
+
+        showSheetStatus('success', `<i class="fas fa-circle-check"></i> Fetched <strong>${sheetImportRows.length}</strong> rows with <strong>${sheetImportHeaders.length}</strong> columns.`);
+        wrap.style.display = 'block';
+      } catch (err) {
+        showSheetStatus('error', `<i class="fas fa-triangle-exclamation"></i> ${err.message}`);
+      }
+    }
+
+    document.getElementById('btnConfirmSheetImport').addEventListener('click', () => {
+      if (!sheetImportRows.length) return;
+      const before = JSON.parse(localStorage.getItem('localStudents') || '[]').length;
+      sheetImportRows.forEach(row => {
+        const obj = {};
+        sheetImportHeaders.forEach((h, i) => { obj[h] = row[i] ?? ''; });
+        saveLocalRow(obj, sheetImportHeaders);
+      });
+      const after = JSON.parse(localStorage.getItem('localStudents') || '[]').length;
+      showSheetStatus('success', `<i class="fas fa-circle-check"></i> Imported <strong>${after - before}</strong> students to local storage!`);
+      document.getElementById('sheetPreviewWrap').style.display = 'none';
+      document.getElementById('sheetImportUrl').value = '';
+      sheetImportRows = []; sheetImportHeaders = [];
+    });
+
+    function showSheetStatus(type, html) {
+      const el = document.getElementById('sheetImportStatus');
+      el.innerHTML  = html;
+      el.className  = 'form-status ' + type;
+      el.style.display = 'block';
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // TAB 3 — Import from CSV File
+    // ═══════════════════════════════════════════════════════
+    let csvImportRows    = [];
+    let csvImportHeaders = [];
+
+    const csvFileInput = document.getElementById('csvFileInput');
+    const csvDropZone  = document.getElementById('csvDropZone');
+
+    document.getElementById('btnBrowse').addEventListener('click', () => csvFileInput.click());
+    csvFileInput.addEventListener('change', e => handleCsvFile(e.target.files[0]));
+
+    csvDropZone.addEventListener('dragover',  e => { e.preventDefault(); csvDropZone.classList.add('drag-over'); });
+    csvDropZone.addEventListener('dragleave', ()  => csvDropZone.classList.remove('drag-over'));
+    csvDropZone.addEventListener('drop',      e  => {
+      e.preventDefault();
+      csvDropZone.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file) handleCsvFile(file);
+    });
+
+    function handleCsvFile(file) {
+      if (!file) return;
+      if (!file.name.match(/\.(csv|txt)$/i)) {
+        showCsvStatus('error', '<i class="fas fa-triangle-exclamation"></i> Please select a .csv file.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const allRows = parseCSV(ev.target.result);
+          if (allRows.length < 2) throw new Error('File appears empty or has only headers.');
+
+          csvImportHeaders = allRows[0];
+          csvImportRows    = allRows.slice(1).filter(r => r.some(c => c.trim()));
+
+          buildPreviewTable('csvPreviewTable', csvImportHeaders, csvImportRows);
+          document.getElementById('csvImportCount').textContent =
+            `${csvImportRows.length} row${csvImportRows.length !== 1 ? 's' : ''} ready to import`;
+          document.getElementById('csvPreviewMeta').textContent =
+            `File: ${file.name} — Showing up to 5 of ${csvImportRows.length} rows — ${csvImportHeaders.length} columns`;
+
+          showCsvStatus('success', `<i class="fas fa-circle-check"></i> Parsed <strong>${csvImportRows.length}</strong> rows from <strong>${file.name}</strong>.`);
+          document.getElementById('csvPreviewWrap').style.display = 'block';
+        } catch (err) {
+          showCsvStatus('error', `<i class="fas fa-triangle-exclamation"></i> ${err.message}`);
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    document.getElementById('btnConfirmCsvImport').addEventListener('click', () => {
+      if (!csvImportRows.length) return;
+      const before = JSON.parse(localStorage.getItem('localStudents') || '[]').length;
+      csvImportRows.forEach(row => {
+        const obj = {};
+        csvImportHeaders.forEach((h, i) => { obj[h] = row[i] ?? ''; });
+        saveLocalRow(obj, csvImportHeaders);
+      });
+      const after = JSON.parse(localStorage.getItem('localStudents') || '[]').length;
+      showCsvStatus('success', `<i class="fas fa-circle-check"></i> Imported <strong>${after - before}</strong> students to local storage!`);
+      clearCsvImport();
+    });
+
+    document.getElementById('btnClearCsv').addEventListener('click', clearCsvImport);
+
+    function clearCsvImport() {
+      document.getElementById('csvPreviewWrap').style.display = 'none';
+      document.getElementById('csvFileInput').value = '';
+      csvImportRows = []; csvImportHeaders = [];
+    }
+
+    function showCsvStatus(type, html) {
+      const el = document.getElementById('csvImportStatus');
+      el.innerHTML  = html;
+      el.className  = 'form-status ' + type;
+      el.style.display = 'block';
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // Shared helpers
+    // ═══════════════════════════════════════════════════════
+    function saveLocalRow(obj, headers) {
+      const stored = JSON.parse(localStorage.getItem('localStudents') || '[]');
+      obj._localId  = Date.now() + Math.random();
+      obj._headers  = headers;
+      stored.push(obj);
+      localStorage.setItem('localStudents', JSON.stringify(stored));
+    }
+
+    function buildPreviewTable(tableId, headers, rows) {
+      const table  = document.getElementById(tableId);
+      const preview = rows.slice(0, 5);
+      const head   = `<thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>`;
+      const body   = `<tbody>${preview.map(r =>
+        `<tr>${headers.map((_, i) => `<td>${r[i] ?? ''}</td>`).join('')}</tr>`
+      ).join('')}</tbody>`;
+      table.innerHTML = head + body;
+    }
+
+    function showStatus(type, html) {
+      formStatus.innerHTML  = html;
+      formStatus.className  = 'form-status ' + type;
+      formStatus.style.display = 'block';
+    }
+  </script>
+</body>
+
+</html>
